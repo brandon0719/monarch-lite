@@ -85,7 +85,7 @@ export default function Rules() {
   return (
     <>
       <header className="page-head">
-        <h1>Rules</h1>
+        <h2>Rules</h2>
         <div className="actions">
           <button onClick={() => apply.mutate()} disabled={apply.isPending}>{apply.isPending ? 'Applying…' : 'Apply to existing'}</button>
           <button className="primary" disabled={!formReady} onClick={() => setEditing('new')}>Add rule</button>
@@ -222,7 +222,7 @@ function RuleForm({ initial, ruleId, categories, accounts, onCancel, onSaved }: 
 
   return (
     <form className="card form-grid" aria-label={ruleId === null ? 'New rule' : 'Edit rule'} onSubmit={(e) => { e.preventDefault(); submit(e.currentTarget) }}>
-      <h2 className="card-title form-title">{ruleId === null ? 'New rule' : 'Edit rule'}</h2>
+      <h3 className="card-title form-title">{ruleId === null ? 'New rule' : 'Edit rule'}</h3>
       <label>Description contains<input name="contains_text" required autoFocus defaultValue={initial.contains_text} /></label>
       <label>Account
         <select name="account_id" defaultValue={initial.account_id ?? ''}>

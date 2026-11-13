@@ -45,7 +45,7 @@ export default function Categories() {
   return (
     <>
       <header className="page-head">
-        <h1>Categories</h1>
+        <h2>Categories</h2>
         <div className="actions">
           <button className="primary" aria-expanded={adding} aria-controls="add-category" onClick={() => setAdding((o) => !o)}>
             {adding ? 'Close' : 'Add category'}
@@ -71,7 +71,7 @@ export default function Categories() {
             )
           }}
         >
-          <h2 className="card-title form-title">New category</h2>
+          <h3 className="card-title form-title">New category</h3>
           <label>Name<input name="name" required autoFocus /></label>
           <label>Group<input name="group_name" required placeholder="e.g. Lifestyle" /></label>
           <label>Bucket
@@ -92,7 +92,7 @@ export default function Categories() {
         return (
           <section key={bucket} className="card cat-card" aria-label={bucket}>
             <header className="acct-head">
-              <h2 className="card-title">{bucket}</h2>
+              <h3 className="card-title">{bucket}</h3>
               <span className="acct-total">{group.length}</span>
             </header>
             <ul className="cat-list">

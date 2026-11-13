@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { api, type AllocationTargets, type BudgetSettings } from '../api'
 import { dollarsToCents, formatCents, formatDateTime } from '../format'
+import Categories from './Categories'
+import Rules from './Rules'
 
 const dollars = (cents: number | null) => (cents === null ? '' : (cents / 100).toFixed(2))
 const wholePct = (text: string) => (/^\d{1,3}$/.test(text.trim()) ? Number(text) : null)
@@ -189,7 +191,7 @@ export default function Settings() {
         {runs.error && <p className="error" role="alert">{runs.error.message}</p>}
         {runs.data && runs.data.length === 0 && <p className="muted">No syncs yet.</p>}
         {runs.data && runs.data.length > 0 && (
-          <div className="table-wrap">
+          <div className="table-wrap runs-scroll" tabIndex={0} role="region" aria-label="Recent syncs">
             <table className="runs">
               <thead>
                 <tr><th>Started</th><th>Status</th><th className="num">Accounts</th><th className="num">New</th><th>Error</th></tr>
@@ -225,6 +227,9 @@ export default function Settings() {
         {targets.error && <p className="error" role="alert">{targets.error.message}</p>}
         {targets.data && <TargetsForm saved={targets.data} />}
       </section>
+
+      <section className="set-page"><Categories /></section>
+      <section className="set-page"><Rules /></section>
 
       <section className="card" aria-labelledby="set-data">
         <h2 className="card-title" id="set-data">Data</h2>
