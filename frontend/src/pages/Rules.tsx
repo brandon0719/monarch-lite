@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useState, type ReactNode } from 'react'
 import { api, type Account, type Category, type Rule, type RuleInput } from '../api'
@@ -84,8 +85,9 @@ export default function Rules() {
 
   return (
     <>
+      <Link to="/settings" className="back-link">← Settings</Link>
       <header className="page-head">
-        <h2>Rules</h2>
+        <h1>Rules</h1>
         <div className="actions">
           <button onClick={() => apply.mutate()} disabled={apply.isPending}>{apply.isPending ? 'Applying…' : 'Apply to existing'}</button>
           <button className="primary" disabled={!formReady} onClick={() => setEditing('new')}>Add rule</button>
@@ -222,7 +224,7 @@ function RuleForm({ initial, ruleId, categories, accounts, onCancel, onSaved }: 
 
   return (
     <form className="card form-grid" aria-label={ruleId === null ? 'New rule' : 'Edit rule'} onSubmit={(e) => { e.preventDefault(); submit(e.currentTarget) }}>
-      <h3 className="card-title form-title">{ruleId === null ? 'New rule' : 'Edit rule'}</h3>
+      <h2 className="card-title form-title">{ruleId === null ? 'New rule' : 'Edit rule'}</h2>
       <label>Description contains<input name="contains_text" required autoFocus defaultValue={initial.contains_text} /></label>
       <label>Account
         <select name="account_id" defaultValue={initial.account_id ?? ''}>

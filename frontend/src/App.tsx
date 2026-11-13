@@ -4,12 +4,14 @@ import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { api } from './api'
 import { formatDateTime } from './format'
 import Accounts from './pages/Accounts'
+import Categories from './pages/Categories'
 import Equity from './pages/Equity'
 import Goals from './pages/Goals'
 import Income from './pages/Income'
 import NetWorth from './pages/NetWorth'
 import Overview from './pages/Overview'
 import Recurring from './pages/Recurring'
+import Rules from './pages/Rules'
 import Settings from './pages/Settings'
 import Spending from './pages/Spending'
 import Transactions from './pages/Transactions'
@@ -116,9 +118,11 @@ export default function App() {
             <Route path="/networth" element={<NetWorth />} />
             <Route path="/equity" element={<Equity />} />
             <Route path="/income" element={<Income />} />
-            {/* Rules and Categories live in Settings now; keep old links working. */}
-            <Route path="/rules" element={<Navigate to="/settings" replace />} />
-            <Route path="/categories" element={<Navigate to="/settings" replace />} />
+            {/* Rules and Categories open from Settings; keep old links working. */}
+            <Route path="/rules" element={<Navigate to="/settings/rules" replace />} />
+            <Route path="/categories" element={<Navigate to="/settings/categories" replace />} />
+            <Route path="/settings/rules" element={<Rules />} />
+            <Route path="/settings/categories" element={<Categories />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </main>

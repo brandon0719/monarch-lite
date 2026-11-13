@@ -2,8 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { api, type AllocationTargets, type BudgetSettings } from '../api'
 import { dollarsToCents, formatCents, formatDateTime } from '../format'
-import Categories from './Categories'
-import Rules from './Rules'
+import { Link } from 'react-router-dom'
 
 const dollars = (cents: number | null) => (cents === null ? '' : (cents / 100).toFixed(2))
 const wholePct = (text: string) => (/^\d{1,3}$/.test(text.trim()) ? Number(text) : null)
@@ -228,8 +227,13 @@ export default function Settings() {
         {targets.data && <TargetsForm saved={targets.data} />}
       </section>
 
-      <section className="set-page"><Categories /></section>
-      <section className="set-page"><Rules /></section>
+      <section className="card" aria-labelledby="set-ledger">
+        <h2 className="card-title" id="set-ledger">Categories and rules</h2>
+        <ul className="set-links">
+          <li><Link to="/settings/categories"><span><strong>Categories</strong><span className="tx-sub">Buckets and groups for the 50/30/20 budget</span></span><span aria-hidden="true">›</span></Link></li>
+          <li><Link to="/settings/rules"><span><strong>Rules</strong><span className="tx-sub">Auto-categorize, rename and tag new transactions</span></span><span aria-hidden="true">›</span></Link></li>
+        </ul>
+      </section>
 
       <section className="card" aria-labelledby="set-data">
         <h2 className="card-title" id="set-data">Data</h2>
