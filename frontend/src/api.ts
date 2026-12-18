@@ -108,6 +108,17 @@ export interface Breakdown {
   total_cents: number
 }
 export interface Cashflow { months: CashflowMonth[]; average_savings_rate: number | null }
+export interface ReportCategory {
+  category_id: number | null; name: string; bucket: Bucket | null
+  spent_cents: number; budget_cents: number | null; over_cents: number | null
+  charges: { id: number; date: string; merchant: string; account_name: string; cents: number }[]
+}
+export interface ReportMonth {
+  month: string; is_current: boolean; income_cents: number; spent_cents: number
+  budget_cents: number | null; rent_cents: number
+  categories: ReportCategory[]
+  running: { date: string; total_cents: number }[]
+}
 export interface CategoryBudgetRow {
   category_id: number; name: string; bucket: Bucket
   budget_cents: number; spent_cents: number; remaining_cents: number; pct_used: number | null
@@ -292,6 +303,7 @@ export const api = {
   budget: (months: number) => request<Budget>(`/budget?months=${months}`),
   breakdown: (start: string, end: string) => request<Breakdown>(`/breakdown?${query({ start, end })}`),
   cashflow: (months: number) => request<Cashflow>(`/cashflow?months=${months}`),
+  report: () => request<{ months: ReportMonth[] }>('/report'),
   categoryBudgets: (month: string) => request<CategoryBudgets>(`/category-budgets?month=${month}`),
   setCategoryBudget: (categoryId: number, month: string, amount_cents: number | null) =>
     request<{ category_id: number; month: string; amount_cents: number | null }>(`/category-budgets/${categoryId}`, send('PUT', { month, amount_cents })),

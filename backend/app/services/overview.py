@@ -1,5 +1,6 @@
 """Overview numbers (UI refresh spec): balances, month spending, review counts. Integer cents only."""
 import datetime as dt
+from dataclasses import dataclass
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
@@ -51,6 +52,32 @@ def _spending_where(start: dt.date, end: dt.date) -> tuple:
             and_(Transaction.category_id.is_(None), Transaction.amount_cents < 0),
         ),
     )
+
+
+@dataclass(frozen=True)
+class SpendingTxn:
+    id: int
+    date: dt.date
+    cents: int
+    merchant: str
+    account_name: str
+    category_id: int | None
+    name: str
+    bucket: str | None
+
+
+def spending_rows(db: Session, start: dt.date, end: dt.date) -> list[SpendingTxn]:
+    rows = db.execute(
+        select(
+            Transaction.id, Transaction.posted_date, -Transaction.amount_cents, Transaction.merchant, Account.name,
+            Transaction.category_id, func.coalesce(Category.name, "Uncategorized"), Category.bucket,
+        )
+        .join(Transaction.account)
+        .outerjoin(Category, Category.id == Transaction.category_id)
+        .where(*_spending_where(start, end))
+        .order_by(Transaction.posted_date.desc(), Transaction.id.desc())
+    )
+    return [SpendingTxn(*row) for row in rows]
 
 
 def spending_by_category(db: Session, start: dt.date, end: dt.date) -> list[dict]:

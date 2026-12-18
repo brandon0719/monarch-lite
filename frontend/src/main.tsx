@@ -10,7 +10,7 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30
 
 // Derived views (overview, budget meters, category budgets, cash flow, recurring, net worth, holdings, allocation, rsu, income, alerts) are computed from transactions/accounts/categories/rules.
 // Rather than touching every page's invalidations, refetch them whenever ANY mutation succeeds.
-const DERIVED_VIEWS = ['overview', 'budget', 'cashflow', 'category-budgets', 'breakdown', 'recurring', 'goals', 'networth', 'holdings', 'allocation', 'rsu', 'income', 'alerts']
+const DERIVED_VIEWS = ['overview', 'budget', 'cashflow', 'category-budgets', 'breakdown', 'report', 'recurring', 'goals', 'networth', 'holdings', 'allocation', 'rsu', 'income', 'alerts']
 queryClient.getMutationCache().subscribe((event) => {
   if (event.type === 'updated' && event.action.type === 'success') {
     for (const key of DERIVED_VIEWS) void queryClient.invalidateQueries({ queryKey: [key] })
