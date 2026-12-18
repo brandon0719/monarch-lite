@@ -22,7 +22,9 @@ function Comparison({ months, selected }: { months: ReportMonth[]; selected: str
       <ul className="cf-list rp-months">
         {months.map((m) => (
           <li key={m.month}>
-            <strong>{monthLabel(m.month)}</strong>{m.month === selected && <span className="muted"> · Selected</span>}
+            <strong>{monthLabel(m.month)}</strong>
+            {m.is_current && <span className="muted"> · so far</span>}
+            {m.month === selected && <span className="muted"> · Selected</span>}
             <div className="cf-bars" aria-hidden="true">
               <span className="cf-bar income"><span style={bar(m.income_cents)} /></span>
               <span className="cf-bar spent"><span style={bar(m.spent_cents)} /></span>
@@ -44,6 +46,10 @@ function difference(cents: number | null) {
   return <>{cents > 0 ? 'Over' : 'Under'} by <span>{formatCents(Math.abs(cents))}</span></>
 }
 
+function DifferenceCell({ cents }: { cents: number | null }) {
+  return <td className={`num rp-diff${cents !== null && cents > 0 ? ' error' : ''}`}>{difference(cents)}</td>
+}
+
 function Summary({ report }: { report: ReportMonth }) {
   const { categories, budget_cents: budget, spent_cents: spent } = report
   const budgeted = categories.reduce((sum, c) => c.budget_cents === null ? sum : sum + c.spent_cents, 0)
@@ -61,7 +67,7 @@ function Summary({ report }: { report: ReportMonth }) {
                   <th scope="row">{c.name}</th>
                   <td className="num">{formatCents(c.spent_cents)}</td>
                   <td className="num">{budgetLabel(c.budget_cents)}</td>
-                  <td className="num rp-diff">{difference(c.over_cents)}</td>
+                  <DifferenceCell cents={c.over_cents} />
                 </tr>
               ))}
             </tbody>
@@ -70,7 +76,7 @@ function Summary({ report }: { report: ReportMonth }) {
                 <th scope="row">With a budget</th>
                 <td className="num">{formatCents(budgeted)}</td>
                 <td className="num">{budgetLabel(budget)}</td>
-                <td className="num rp-diff">{difference(budget === null ? null : budgeted - budget)}</td>
+                <DifferenceCell cents={budget === null ? null : budgeted - budget} />
               </tr>
               <tr><th scope="row">No budget</th><td className="num">{formatCents(spent - budgeted)}</td><td className="num">—</td><td className="num">—</td></tr>
               <tr><th scope="row">Total spent</th><td className="num">{formatCents(spent)}</td><td colSpan={2} /></tr>

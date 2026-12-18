@@ -1,6 +1,6 @@
 """Overview numbers (UI refresh spec): balances, month spending, review counts. Integer cents only."""
 import datetime as dt
-from typing import NamedTuple
+from dataclasses import dataclass
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
@@ -54,7 +54,8 @@ def _spending_where(start: dt.date, end: dt.date) -> tuple:
     )
 
 
-class SpendingRow(NamedTuple):
+@dataclass(frozen=True)
+class SpendingTxn:
     id: int
     date: dt.date
     cents: int
@@ -65,7 +66,7 @@ class SpendingRow(NamedTuple):
     bucket: str | None
 
 
-def spending_rows(db: Session, start: dt.date, end: dt.date) -> list[SpendingRow]:
+def spending_rows(db: Session, start: dt.date, end: dt.date) -> list[SpendingTxn]:
     rows = db.execute(
         select(
             Transaction.id, Transaction.posted_date, -Transaction.amount_cents, Transaction.merchant, Account.name,
@@ -74,9 +75,9 @@ def spending_rows(db: Session, start: dt.date, end: dt.date) -> list[SpendingRow
         .join(Transaction.account)
         .outerjoin(Category, Category.id == Transaction.category_id)
         .where(*_spending_where(start, end))
-        .order_by(Transaction.posted_date.desc(), Transaction.id)
+        .order_by(Transaction.posted_date.desc(), Transaction.id.desc())
     )
-    return [SpendingRow(*row) for row in rows]
+    return [SpendingTxn(*row) for row in rows]
 
 
 def spending_by_category(db: Session, start: dt.date, end: dt.date) -> list[dict]:

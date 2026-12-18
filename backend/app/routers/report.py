@@ -11,9 +11,10 @@ from ..db import get_db
 from ..models import Category
 from ..services.budget import income_total, last_months
 from ..services.category_budgets import in_effect
-from ..services.overview import SPENDING_BUCKETS, SpendingRow, month_range, spending_rows
+from ..services.overview import SPENDING_BUCKETS, SpendingTxn, month_range, spending_rows
 
 router = APIRouter(prefix="/api/report", tags=["report"])
+RENT_CATEGORY = "Rent"
 
 
 class Charge(BaseModel):
@@ -55,7 +56,7 @@ class ReportOut(BaseModel):
 
 
 def _month(
-    db: Session, month: str, today: dt.date, rows: list[SpendingRow], budgetable: dict[int, Category],
+    db: Session, month: str, today: dt.date, rows: list[SpendingTxn], budgetable: dict[int, Category],
 ) -> ReportMonth:
     start, end = month_range(month)
     current = start <= today < end
@@ -77,7 +78,7 @@ def _month(
         category.spent_cents += row.cents
         last = max(last, row.date)
         # shortcut: rent is found by category name, add a category flag if it gets renamed or split
-        if row.name == "Rent":
+        if row.name == RENT_CATEGORY:
             rent += row.cents
         else:
             daily[row.date] += row.cents
@@ -106,7 +107,7 @@ def get_report(db: Session = Depends(get_db)) -> ReportOut:
     months = last_months(today, 3)
     start, _ = month_range(months[-1])
     _, end = month_range(months[0])
-    rows: dict[str, list[SpendingRow]] = defaultdict(list)
+    rows: dict[str, list[SpendingTxn]] = defaultdict(list)
     for row in spending_rows(db, start, end):
         rows[row.date.strftime("%Y-%m")].append(row)
     budgetable = {c.id: c for c in db.scalars(select(Category).where(Category.bucket.in_(SPENDING_BUCKETS)))}

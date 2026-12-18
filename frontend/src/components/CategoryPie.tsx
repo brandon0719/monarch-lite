@@ -1,6 +1,6 @@
 import type { ReportCategory } from '../api'
 import { categoryColor, NEUTRAL } from '../colors'
-import { formatCents } from '../format'
+import { formatCents, formatPct } from '../format'
 import { topWithOther } from '../spending'
 
 const point = (angle: number) => `${100 * Math.sin(angle)},${-100 * Math.cos(angle)}`
@@ -22,7 +22,7 @@ export default function CategoryPie({ categories }: { categories: ReportCategory
     const color = row.category_id !== null && category?.bucket
       ? categoryColor({ id: row.category_id, bucket: category.bucket }) : NEUTRAL
     return {
-      ...row, color, share, percent: share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`,
+      ...row, color, share, percent: share < 0.005 ? '<1%' : formatPct(Math.round(share * 100)),
       path: `M0,0 L${point(start)} A100,100 0 ${share > 0.5 ? 1 : 0} 1 ${point(angle)} Z`,
       x: radius * Math.sin(mid), y: -radius * Math.cos(mid),
     }
