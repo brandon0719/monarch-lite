@@ -11,6 +11,7 @@ import Income from './pages/Income'
 import NetWorth from './pages/NetWorth'
 import Overview from './pages/Overview'
 import Recurring from './pages/Recurring'
+import Reports from './pages/Reports'
 import Rules from './pages/Rules'
 import Settings from './pages/Settings'
 import Spending from './pages/Spending'
@@ -21,6 +22,7 @@ const NAV: [string, string][] = [
   ['/overview', 'Overview'],
   ['/transactions', 'Transactions'],
   ['/spending', 'Spending'],
+  ['/reports', 'Reports'],
   ['/recurring', 'Recurring'],
   ['/goals', 'Goals'],
   ['/accounts', 'Accounts'],
@@ -114,6 +116,7 @@ export default function App() {
             <Route path="/overview" element={<Overview />} />
             <Route path="/transactions" element={<Transactions />} />
             <Route path="/spending" element={<Spending />} />
+            <Route path="/reports" element={<Reports />} />
             <Route path="/recurring" element={<Recurring />} />
             <Route path="/goals" element={<Goals />} />
             <Route path="/accounts" element={<Accounts />} />

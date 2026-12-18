@@ -671,3 +671,25 @@ tbody tr:last-child td { border-bottom: none; }
 .ov-goal-amounts { margin: var(--s2) 0 0; font-variant-numeric: tabular-nums; }
 .ov-goal-status { margin: .1rem 0 0; }
 .ov-goal-list + .tile-link { margin-top: var(--s3); }
+
+/* Monthly expense report */
+.rp-pie { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--s5) var(--s7); }
+.rp-pie svg { width: min(100%, 15rem); }
+.rp-pie path { stroke: var(--surface); stroke-width: 2; stroke-linejoin: round; }
+.rp-pie text { font: 600 12px var(--sans); fill: var(--ink); stroke: var(--surface); stroke-width: 3px; paint-order: stroke; }
+.rp-legend { flex: 1 1 17rem; max-width: 26rem; margin: 0; padding: 0; list-style: none; }
+.rp-legend li { display: grid; grid-template-columns: 1fr auto 3.5rem; gap: var(--s2); padding: var(--s1) 0; align-items: baseline; }
+.rp-legend, .rp-table, [aria-labelledby="rp-pie"] .sp-note { overflow-wrap: anywhere; }
+.rp-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5); }
+.rp-months .cf-bars { position: relative; margin: var(--s3) 0; }
+.rp-months .cf-bar { height: .55rem; }
+.rp-months li > div:not(.cf-bars) { display: flex; justify-content: space-between; flex-wrap: wrap; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.rp-tick { background: var(--ink); width: 2px; margin-inline: .25rem .65rem; }
+.rp-table th[scope] { font: inherit; color: var(--ink); letter-spacing: normal; text-transform: none; }
+.rp-table tfoot, .rp-group { border-top: 1px solid var(--line); }
+.rp-table tfoot tr:last-child, .rp-group { font-weight: 600; }
+@media (min-width: 761px) and (max-width: 1000px), (max-width: 660px) {
+  .rp-months { grid-template-columns: 1fr; }
+  .rp-table .rp-diff { white-space: normal; }
+  .rp-diff span { display: block; white-space: nowrap; }
+}
