@@ -21,7 +21,8 @@ export default function RunningTotalChart({ points }: { points: ReportMonth['run
     const x = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width))
     setHover(Math.round(x * (points.length - 1)))
   }
-  const index = hover ?? points.length - 1
+  // A refetch can shorten the series while a later day is still hovered.
+  const index = Math.min(hover ?? points.length - 1, points.length - 1)
   const x = xOf(index)
   const active = points[index]
 

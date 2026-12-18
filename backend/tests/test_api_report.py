@@ -17,8 +17,10 @@ def test_report_reconciles_each_month(client: TestClient, db: Session) -> None:
     groceries = category(db, "Groceries").id
     for i, month in enumerate(months):
         first, end = month_range(month)
-        make_txn(db, account, -120000, first, category_id=category(db, "Rent").id)
-        make_txn(db, account, -5000 - i, first, category_id=groceries)
+        for cents in (-100000, -20000):
+            make_txn(db, account, cents, first, category_id=category(db, "Rent").id)
+        for cents in (-4000, -1000 - i):
+            make_txn(db, account, cents, first, category_id=groceries)
         make_txn(db, account, 1500, first + DAY, category_id=category(db, "Shopping").id)
         make_txn(db, account, -800, end - DAY)
         make_txn(db, account, 900, first)
@@ -114,11 +116,12 @@ def test_report_lists_charge_details_by_descending_date_then_id(client: TestClie
     account = make_account(db)
     groceries = category(db, "Groceries").id
     first, _ = month_range(last_months(dt.date.today(), 3)[2])
-    purchase = make_txn(db, account, -3000, first, category_id=groceries)
     refund = make_txn(db, account, 500, first + DAY, category_id=groceries, merchant="Market")
     other = make_txn(db, account, -1000, first + DAY, category_id=groceries)
+    purchase = make_txn(db, account, -3000, first, category_id=groceries)
 
     row = client.get("/api/report").json()["months"][2]["categories"][0]
+    assert row["spent_cents"] == 3500
     assert [t["id"] for t in row["charges"]] == [other.id, refund.id, purchase.id]
     assert row["charges"][1] == {
         "id": refund.id, "date": (first + DAY).isoformat(), "merchant": "Market", "account_name": "Checking", "cents": -500,
