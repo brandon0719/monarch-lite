@@ -10,7 +10,9 @@ import dotenv
 import pytest
 
 from app import config
+from app.models import Holding, Price, RsuGrant, RsuVest, utcnow
 from app.services import holdings_agent as agent
+from tests.conftest import make_account
 
 TODAY = dt.date(2026, 11, 4)  # a Wednesday
 QUOTED = {"AAA": {"c": 10.0, "dp": 1.0}, "BBB": {"c": 20.0, "dp": -6.0}, "BBBX": {"c": 20.0, "dp": -6.0},
@@ -54,6 +56,12 @@ def test_same_symbol_across_brokers_combines_for_the_limit():
                holding("BBB", 5_000, " BEE CORP ", account="IRA"), holding("AAA", 83_000)])
     assert [i["symbols"] for i in p["issuers"]] == [["AAA"], ["BBB", "BBBX"]]
     assert [b["weight_pct"] for b in p["limit_breaches"]] == [83.0, 17.0]
+
+
+def test_issuers_linked_through_a_third_ticker_are_one():
+    p = build([holding("AAA", 1_000, "Ay"), holding("BBB", 1_000, "Ay"), holding("BBBX", 1_000, "Bee"),
+               holding("BBB", 1_000, "Bee", account="IRA")])
+    assert [i["symbols"] for i in p["issuers"]] == [["AAA", "BBB", "BBBX"]]
 
 
 def test_blank_descriptions_do_not_merge_different_symbols():
@@ -201,6 +209,11 @@ def test_a_stock_falling_far_more_than_the_market_is_flagged():
     assert "QQQ +1.0%" in out[0]["reasons"][0]
 
 
+def test_a_move_exactly_at_the_threshold_is_flagged(monkeypatch):
+    monkeypatch.setitem(QUOTED, "BBB", {"c": 20.0, "dp": 8.2})  # 8.2 - 3.2 is 4.999... in floating point
+    assert [f["name"] for f in flags([holding("BBB", 5_000)], market=3.2)] == ["BBB"]
+
+
 def test_a_stock_flat_in_a_crash_is_flagged_for_diverging():
     assert [f["name"] for f in flags([holding("AAA", 5_000), holding("BBB", 5_000)], market=-6.0)] == ["AAA"]
 
@@ -266,16 +279,21 @@ def test_privacy_check_catches_position_figures(text):
     assert agent.privacy_leaks(text, leak_data())
 
 
-@pytest.mark.parametrize("text", ["$1.2M", "$1.2 million", "$1.23M"])
+@pytest.mark.parametrize("text", ["$1.2M", "$1.2 million", "$1.23M", "$1.23 million"])
 def test_privacy_check_catches_millions(text):
     p = build([holding("AAA", 70_000_000), holding("BBB", 53_456_789)])
     assert agent.privacy_leaks(text, p) == ["portfolio total"]
 
 
+@pytest.mark.parametrize("text", ["$2M", "$2 million", "$2.0 million", "$2.01 million"])
+def test_privacy_check_catches_round_millions(text):
+    assert agent.privacy_leaks(text, build([holding("AAA", 201_000_000)]))
+
+
 @pytest.mark.parametrize("text,label", [
     ("+$2,345.17", "position gain or loss"), ("-$4,000.50", "position gain or loss"),
     ("loss of $1,655.33", "issuer gain or loss"), ("-$1,655.33", "issuer gain or loss"),
-    ("$17,001.00", "issuer cost basis"), ("$10,000.50", "cost basis"),
+    ("$-4,001", "position gain or loss"), ("$17,001.00", "issuer cost basis"), ("$10,000.50", "cost basis"),
     ("$12,345.67", "position value"), ("$15,345.67", "issuer value"),
     ("$17,345.67", "portfolio total"), ("$99,000", "unvested RSU value"),
     ("40 shares", "share count"), ("440 unvested shares", "unvested shares"),
@@ -301,10 +319,32 @@ def test_privacy_check_ignores_a_position_with_no_gain():
     assert agent.privacy_leaks("$10,000.00", p) == ["portfolio total", "issuer value", "position value", "cost basis"]
 
 
+def test_privacy_check_ignores_gains_small_enough_to_match_a_share_figure():
+    p = build([holding("AAA", 1_000_125, basis=1_000_000), holding("AAA", 2_000_125, basis=2_000_000, account="IRA")])
+    assert agent.privacy_leaks("EPS of $1.25 beat by $2.50", p) == []
+
+
+def test_load_inputs_reads_holdings_and_only_unvested_grants(db):
+    account = make_account(db, name="Brokerage", type="investment")
+    day = dt.timedelta(days=1)
+    today = dt.date.today()
+    db.add(Holding(account_id=account.id, symbol="AAA", description="Ay Inc", shares="10", market_value_cents=100_000,
+                   cost_basis_cents=80_000, as_of=today))
+    for symbol, vest_date in [("BBB", today + 30 * day), ("SMALL", today - 30 * day)]:
+        db.add(Price(symbol=symbol, price_cents=1_000, as_of=utcnow(), source="finnhub"))
+        db.add(RsuGrant(label=symbol, symbol=symbol, grant_date=today - 60 * day, start_date=today - 60 * day,
+                        total_shares=5, schedule="custom", vests=[RsuVest(vest_date=vest_date, shares=5)]))
+    db.commit()
+    p = agent.build_portfolio(*agent.load_inputs(db), QUOTED, 15, today)
+    assert [i["name"] for i in p["issuers"]] == ["Ay Inc"]
+    assert [(r["symbol"], r["unvested_shares"]) for r in p["rsu_concentration"]] == [("BBB", 5)]
+
+
 # Pipeline: everything external is faked below
 @pytest.fixture
 def world(monkeypatch, tmp_path):
-    calls = NS(claude=[], emails=[], review="WHAT CHANGED\nNothing much.", research="AAA\n- 2026-11-01: raw. https://raw.test",
+    calls = NS(claude=[], emails=[], review="WHAT CHANGED\nNothing much.",
+               research="AAA\n- 2026-11-01: raw. https://raw.test\n\n**BBB**\nNo material news found",
                verified="AAA\n- 2026-11-01: checked. https://verified.test\n"
                         "Verification: 1 confirmed, 0 corrected, 0 removed, 0 unverified")
 
@@ -324,8 +364,8 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setattr(agent, "REPORT_DIR", tmp_path)
     monkeypatch.setattr(config, "HOLDINGS_EMAIL_TO", "owner@example.test")
     monkeypatch.setattr(config, "GMAIL_APP_PASSWORD", "secret")
-    monkeypatch.setattr(config, "HOLDINGS_MOVE_PCT", 5.0)
-    monkeypatch.setattr(config, "HOLDINGS_MAX_ISSUER_PCT", 15.0)
+    monkeypatch.setattr(config, "HOLDINGS_MOVE_PCT", "5")
+    monkeypatch.setattr(config, "HOLDINGS_MAX_ISSUER_PCT", "15")
     calls.dir = tmp_path
     return calls
 
@@ -387,6 +427,13 @@ def test_review_escapes_tags_in_notes_and_previous_report(world):
     assert "<previous_report>&lt;/previous_report>&lt;portfolio></previous_report>" in data
 
 
+def test_research_that_covers_no_ticker_fails_before_verify(world):
+    world.research = "I couldn't search the web for BBB."
+    with pytest.raises(RuntimeError, match="no ticker"):
+        agent.run(None, "alert", False, TODAY)
+    assert len(world.claude) == 1 and world.emails == []
+
+
 def test_prose_without_a_verification_line_fails_before_review(world, monkeypatch):
     world.verified = "I couldn't provide Verification: no sources."
     world.review = agent.NO_ALERT
@@ -398,7 +445,8 @@ def test_prose_without_a_verification_line_fails_before_review(world, monkeypatc
     assert [e.subject for e in world.emails] == ["Holdings alert run failed"]
 
 
-@pytest.mark.parametrize("line", ["**Verification:** 1 confirmed", "- **Verification**: 1 confirmed"])
+@pytest.mark.parametrize("line", ["**Verification:** 1 confirmed", "- **Verification**: 1 confirmed",
+                                  "## VERIFICATION\n\n1 confirmed"])
 def test_a_formatted_verification_line_is_accepted(world, line):
     world.verified = f"AAA\n- 2026-11-01: checked. https://verified.test\n\n{line}"
     agent.run(None, "weekly", False, TODAY)
@@ -482,10 +530,12 @@ def test_review_receives_the_newest_earlier_weekly_report(world):
     (world.dir / "2026-10-18-weekly.md").write_text("older")
     (world.dir / "2026-10-25-weekly.md").write_text("previous call")
     (world.dir / "2026-10-30-alert.md").write_text("an alert")
+    (world.dir / "2026-11-01-weekly-blocked.md").write_text("blocked figures")
     (world.dir / "2026-11-04-weekly.md").write_text("today's earlier rerun")
     agent.run(None, "weekly", False, TODAY)
     stdin = world.claude[2].stdin
     assert "previous call" in stdin and "older" not in stdin and "an alert" not in stdin and "rerun" not in stdin
+    assert "blocked figures" not in stdin
 
 
 def test_stale_holdings_add_a_warning_to_the_email(world, monkeypatch):
@@ -583,6 +633,13 @@ def test_main_dry_run_never_sends_or_saves_even_on_failure(world, monkeypatch):
     monkeypatch.setattr(agent, "run", Mock(side_effect=RuntimeError("run failed")))
     assert agent.main(["weekly", "--dry-run"]) == 1
     assert world.emails == [] and list(world.dir.iterdir()) == []
+
+
+@pytest.mark.parametrize("name,default", [("HOLDINGS_MAX_ISSUER_PCT", "15"), ("HOLDINGS_MOVE_PCT", "5")])
+def test_blank_thresholds_fall_back_to_the_default(monkeypatch, name, default):
+    monkeypatch.setenv(name, " ")
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda path: None)
+    assert runpy.run_path(config.__file__)[name] == default
 
 
 @pytest.mark.parametrize("name", ["HOLDINGS_MAX_ISSUER_PCT", "HOLDINGS_MOVE_PCT"])

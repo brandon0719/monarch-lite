@@ -73,7 +73,7 @@ The previous database is kept as `backend/monarch-lite.db.pre-restore-YYYYMMDD-H
 
 Emails a deep review on Sunday mornings, with a 0-100 score for each stock against its sector peers and the top 5 stocks you don't hold in each watchlist sector (edit `backend/app/watchlist.yaml`), and, on weekdays, an alert only when a holding of at least 1% moves 5 points more than QQQ or has just reported earnings, and Claude judges it material. Research is checked against its sources before the review is written. It advises only and never trades.
 
-Holdings detail goes to Anthropic for analysis, and tickers go to web search. Emails carry percentages only: a check blocks sending if a position's value, share count or cost basis appears. Saved reports stay in `backend/reports/`, outside git.
+Holdings detail goes to Anthropic for analysis, and tickers go to web search. Emails carry percentages only: a check blocks sending if a position's value, share count, cost basis or dollar gain appears. Saved reports stay in `backend/reports/`, outside git.
 
 1. Add to `.env`:
    ```
