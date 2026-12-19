@@ -19,3 +19,6 @@ frontend/dist/
 
 # brainstorming/SDD scratch
 .superpowers/
+
+# holdings agent reports describe real positions (NFR-AGT-05)
+backend/reports/

@@ -69,6 +69,34 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.monarch-lite.plist
 ```
 The previous database is kept as `backend/monarch-lite.db.pre-restore-YYYYMMDD-HHMMSS`, a timestamped copy made with SQLite's backup API. Restore refuses an empty or table-less backup file.
 
+## Holdings agent
+
+Emails a deep review on Sunday mornings, with a 0-100 score for each stock against its sector peers and the top 5 stocks you don't hold in each watchlist sector (edit `backend/app/watchlist.yaml`), and, on weekdays, an alert only when a holding of at least 1% moves 5 points more than QQQ or has just reported earnings, and Claude judges it material. Research is checked against its sources before the review is written. It advises only and never trades.
+
+Holdings detail goes to Anthropic for analysis, and tickers go to web search. Emails carry percentages only: a check blocks sending if a position's value, share count or cost basis appears. Saved reports stay in `backend/reports/`, outside git.
+
+1. Add to `.env`:
+   ```
+   CLAUDE_CODE_OAUTH_TOKEN=<from `claude setup-token`; lasts a year>
+   HOLDINGS_EMAIL_TO=<your Gmail address>
+   GMAIL_APP_PASSWORD=<Google account > Security > App passwords; needs 2-step verification>
+   # HOLDINGS_MAX_ISSUER_PCT=15   (optional concentration limit)
+   # HOLDINGS_MOVE_PCT=5          (optional alert threshold)
+   ```
+2. Schedule it:
+   ```bash
+   for job in holdings-weekly holdings-alert; do
+     sed "s|__REPO__|$PWD|g; s|__HOME__|$HOME|g" ops/com.monarch-lite.$job.plist > ~/Library/LaunchAgents/com.monarch-lite.$job.plist
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.monarch-lite.$job.plist
+   done
+   ```
+
+Preview without saving or sending: `cd backend && ../.venv/bin/python -m app.services.holdings_agent weekly --dry-run` (or `alert`).
+
+Send one now: `launchctl kickstart gui/$(id -u)/com.monarch-lite.holdings-weekly`
+
+A sleeping Mac runs a missed job on wake, and a powered-off Mac skips it. A failed run sends a short failure email.
+
 ## Logs
 
-`~/Library/Logs/monarch-lite/server.log`
+`~/Library/Logs/monarch-lite/server.log`, and `holdings-agent.log` in the same folder.

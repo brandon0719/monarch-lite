@@ -1,0 +1,75 @@
+# Sector watchlists for the holdings agent (FR-AGT-14, FR-AGT-19). Edit freely: one `TICKER: Company name` per line.
+# Each stock is scored against the others in its sector, and the weekly email shows the top 5 you don't hold.
+# Use a US ticker as Finnhub knows it. Quote tickers YAML reads as true/false, such as "ON": ON Semiconductor.
+
+AI & software:
+  PLTR: Palantir Technologies
+  MSFT: Microsoft
+  ORCL: Oracle
+  CRM: Salesforce
+  NOW: ServiceNow
+  SNOW: Snowflake
+  CRWD: CrowdStrike
+  PANW: Palo Alto Networks
+  DDOG: Datadog
+  ADBE: Adobe
+
+Semiconductors:
+  NVDA: NVIDIA
+  AMD: Advanced Micro Devices
+  AVGO: Broadcom
+  TSM: Taiwan Semiconductor
+  ASML: ASML Holding
+  MU: Micron Technology
+  QCOM: Qualcomm
+  ARM: Arm Holdings
+  MRVL: Marvell Technology
+  LRCX: Lam Research
+
+Cloud & internet:
+  GOOGL: Alphabet
+  AMZN: Amazon
+  META: Meta Platforms
+  NFLX: Netflix
+  SHOP: Shopify
+  UBER: Uber Technologies
+  NET: Cloudflare
+  ANET: Arista Networks
+  CRWV: CoreWeave
+  NBIS: Nebius Group
+
+Healthcare & biotech:
+  LLY: Eli Lilly
+  JNJ: Johnson & Johnson
+  ABBV: AbbVie
+  MRK: Merck
+  UNH: UnitedHealth Group
+  ISRG: Intuitive Surgical
+  VRTX: Vertex Pharmaceuticals
+  REGN: Regeneron Pharmaceuticals
+  TMO: Thermo Fisher Scientific
+  AMGN: Amgen
+
+Financials & fintech:
+  JPM: JPMorgan Chase
+  V: Visa
+  MA: Mastercard
+  GS: Goldman Sachs
+  MS: Morgan Stanley
+  AXP: American Express
+  SCHW: Charles Schwab
+  HOOD: Robinhood Markets
+  SOFI: SoFi Technologies
+  PYPL: PayPal
+
+Industrials, energy & power:
+  GE: GE Aerospace
+  GEV: GE Vernova
+  VRT: Vertiv
+  ETN: Eaton
+  CEG: Constellation Energy
+  VST: Vistra
+  BE: Bloom Energy
+  CAT: Caterpillar
+  XOM: ExxonMobil
+  NEE: NextEra Energy
