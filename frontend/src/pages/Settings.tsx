@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { api, type AllocationTargets, type BudgetSettings } from '../api'
 import { dollarsToCents, formatCents, formatDateTime } from '../format'
-import { Link } from 'react-router-dom'
 
 const dollars = (cents: number | null) => (cents === null ? '' : (cents / 100).toFixed(2))
 const wholePct = (text: string) => (/^\d{1,3}$/.test(text.trim()) ? Number(text) : null)

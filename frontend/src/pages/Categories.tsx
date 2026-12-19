@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { BUCKETS, api, type Bucket, type Category, type CategoryInput } from '../api'
 import Menu from '../components/Menu'
 import { categoryColor } from '../colors'

@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { api, type Account, type Category, type Rule, type RuleInput } from '../api'
 import CategoryChip from '../components/CategoryChip'
 import Menu from '../components/Menu'

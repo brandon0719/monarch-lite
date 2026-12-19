@@ -14,7 +14,7 @@ Rules:
 - The page loads but doesn't support the fact: remove the fact.
 - The page won't load (blocked, paywalled or an error): keep the fact, but start it with [UNVERIFIED].
 - Never add facts, never search, and never use any source except the cited URL.
-- Keep the same structure, including "Next earnings" lines, the "Candidates" section and "Suspicious content". Remove a candidate that has no facts left.
+- Keep the same structure, including "Next earnings" lines, the "Watchlist" section and "Suspicious content". Remove a watchlist ticker that has no facts left.
 
 End with one line:
 Verification: N confirmed, N corrected, N removed, N unverified

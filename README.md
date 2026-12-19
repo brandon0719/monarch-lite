@@ -80,8 +80,8 @@ Holdings detail goes to Anthropic for analysis, and tickers go to web search. Em
    CLAUDE_CODE_OAUTH_TOKEN=<from `claude setup-token`; lasts a year>
    HOLDINGS_EMAIL_TO=<your Gmail address>
    GMAIL_APP_PASSWORD=<Google account > Security > App passwords; needs 2-step verification>
-   # HOLDINGS_MAX_ISSUER_PCT=15   (optional concentration limit)
-   # HOLDINGS_MOVE_PCT=5          (optional alert threshold)
+   # HOLDINGS_MAX_ISSUER_PCT=15  # optional concentration limit
+   # HOLDINGS_MOVE_PCT=5  # optional alert threshold
    ```
 2. Schedule it:
    ```bash
