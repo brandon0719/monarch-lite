@@ -13,6 +13,7 @@ import math
 import os
 import re
 import smtplib
+import ssl
 import subprocess
 import sys
 import time
@@ -367,7 +368,7 @@ def _figure(text: str) -> str:
 
 def _money_patterns(amount: str) -> list[str]:
     value = Decimal(amount)
-    if not value:  # a position with no gain would match any "$0.00" in the news
+    if not value:  # a holding worth nothing would match any "$0.00" in the news
         return []
     patterns = [_figure(f"{value:.2f}"), _figure(f"{value:,.2f}")]
     whole = int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
@@ -391,10 +392,11 @@ def _share_patterns(shares: str) -> list[str]:
         return []
     text = format(count.normalize(), "f")
     forms = {text, format(count.normalize(), ",f")}
-    word = r"(?:\.0+)?\s+(?:(?:unvested|vested)\s+)?(?:shares?|sh|rsus?)\b"
+    zeros = "0*" if "." in text else r"(?:\.0+)?"
+    word = zeros + r"\s+(?:(?:unvested|vested)\s+)?(?:shares?|sh|rsus?)\b"
     patterns = [rf"(?<![\d.,]){re.escape(form)}{word}" for form in forms]
     if len(text.partition(".")[2]) >= 3:  # precise enough to be identifying without the word "shares"
-        patterns.append(_figure(text))
+        patterns.append(rf"(?<![\d.,]){re.escape(text)}0*(?![\w]|[.,]\d)")
     return patterns
 
 
@@ -455,7 +457,7 @@ def send_email(subject: str, body: str) -> None:
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = subject, config.HOLDINGS_EMAIL_TO, config.HOLDINGS_EMAIL_TO
     msg.set_content(body)
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30, context=ssl.create_default_context()) as smtp:
         smtp.login(config.HOLDINGS_EMAIL_TO, config.GMAIL_APP_PASSWORD)
         smtp.send_message(msg)
 
@@ -519,11 +521,11 @@ def run(db: Session, mode: str, dry_run: bool, today: dt.date) -> None:
     watched = sorted(pick["symbol"] for picks in (watchlist or {}).values() for pick in picks)
     research = run_claude(f"/holdings-research {mode} {' '.join(tickers)}" + (f" | watch: {' '.join(watched)}" if watched else ""),
                           RESEARCH_TOOLS, RESEARCH_MODEL, RESEARCH_BUDGET)
-    if not any(re.search(rf"^\W*{re.escape(t)}\b", research, re.MULTILINE) for t in tickers):
+    if not any(re.search(rf"^\W*(?:\d+\W+)?(?:[^(\n]+\()?{re.escape(t)}\b", research, re.MULTILINE) for t in tickers):
         raise RuntimeError("Research notes cover no ticker")
     # FR-AGT-15: a web-only step checks each figure against its source; it sees the notes, never the portfolio.
     notes = run_claude("/holdings-verify", VERIFY_TOOLS, VERIFY_MODEL, VERIFY_BUDGET, stdin=research)
-    if not re.search(r"^\W*Verification\W*\d", notes, re.MULTILINE | re.IGNORECASE):  # the model may restyle it
+    if not re.search(r"^\W*Verification\b[^.\d]{0,40}\d", notes, re.MULTILINE | re.IGNORECASE):  # the model may restyle it
         raise RuntimeError("Missing Verification: line in research notes")
     review = run_claude(f"/holdings-review {mode}", "", REVIEW_MODEL, REVIEW_BUDGET,
                         stdin=_review_input(portfolio, notes, today, flags, upcoming, watchlist))

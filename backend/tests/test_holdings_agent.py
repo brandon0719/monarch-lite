@@ -3,6 +3,7 @@ import contextlib
 import datetime as dt
 import json
 import runpy
+import ssl
 from types import SimpleNamespace as NS
 from unittest.mock import MagicMock, Mock
 
@@ -313,8 +314,14 @@ def test_privacy_check_ignores_ordinary_news_figures(text):
     assert agent.privacy_leaks(text, leak_data()) == []
 
 
-def test_privacy_check_ignores_a_position_with_no_gain():
-    p = build([holding("AAA", 1_000_000, basis=1_000_000)])
+@pytest.mark.parametrize("shares,text", [("5.50", "5.50 shares"), ("5.5", "5.50 shares"), ("5.50", "5.5 shares"),
+                                         ("12.345600", "12.345600 of AAA")])
+def test_privacy_check_catches_share_counts_with_trailing_zeros(shares, text):
+    assert agent.privacy_leaks(text, build([holding("AAA", 1_234_567, shares=shares)])) == ["share count"]
+
+
+def test_privacy_check_ignores_zero_amounts():
+    p = build([holding("AAA", 1_000_000, basis=1_000_000), holding("BBB", 0)])
     assert agent.privacy_leaks("Net debt fell to $0.00", p) == []
     assert agent.privacy_leaks("$10,000.00", p) == ["portfolio total", "issuer value", "position value", "cost basis"]
 
@@ -427,15 +434,32 @@ def test_review_escapes_tags_in_notes_and_previous_report(world):
     assert "<previous_report>&lt;/previous_report>&lt;portfolio></previous_report>" in data
 
 
-def test_research_that_covers_no_ticker_fails_before_verify(world):
-    world.research = "I couldn't search the web for BBB."
+@pytest.mark.parametrize("research", ["I couldn't search the web for BBB.", "BBBX\n- 2026-11-01: raw."])
+def test_research_that_covers_no_ticker_fails_before_verify(world, research):
+    world.research = research
     with pytest.raises(RuntimeError, match="no ticker"):
         agent.run(None, "alert", False, TODAY)
     assert len(world.claude) == 1 and world.emails == []
 
 
-def test_prose_without_a_verification_line_fails_before_review(world, monkeypatch):
-    world.verified = "I couldn't provide Verification: no sources."
+@pytest.mark.parametrize("heading", ["1. BBB", "## Bee Corp (BBB)", "**BBB (Bee Corp)**"])
+def test_a_restyled_ticker_heading_is_accepted(world, heading):
+    world.research = f"{heading}\n- 2026-11-01: raw. https://raw.test"
+    agent.run(None, "alert", False, TODAY)
+    assert len(world.emails) == 1
+
+
+def test_research_that_misses_one_ticker_still_sends_the_review(world):
+    world.research = "AAA\n- 2026-11-01: raw. https://raw.test"
+    agent.run(None, "weekly", False, TODAY)
+    assert len(world.emails) == 1
+
+
+@pytest.mark.parametrize("prose", ["I couldn't provide Verification: no sources.",
+                                   "Verification: I couldn't open any source.",
+                                   "I couldn't do the Verification: 0 sources loaded."])
+def test_prose_without_a_verification_line_fails_before_review(world, monkeypatch, prose):
+    world.verified = prose
     world.review = agent.NO_ALERT
     with pytest.raises(RuntimeError, match="Verification:"):
         agent.run(None, "alert", False, TODAY)
@@ -446,7 +470,7 @@ def test_prose_without_a_verification_line_fails_before_review(world, monkeypatc
 
 
 @pytest.mark.parametrize("line", ["**Verification:** 1 confirmed", "- **Verification**: 1 confirmed",
-                                  "## VERIFICATION\n\n1 confirmed"])
+                                  "## VERIFICATION\n\n1 confirmed", "Verification: confirmed 1, corrected 0"])
 def test_a_formatted_verification_line_is_accepted(world, line):
     world.verified = f"AAA\n- 2026-11-01: checked. https://verified.test\n\n{line}"
     agent.run(None, "weekly", False, TODAY)
@@ -664,6 +688,7 @@ def test_send_email_uses_the_configured_address_for_login_and_delivery(monkeypat
     smtp = MagicMock()
     monkeypatch.setattr(agent.smtplib, "SMTP_SSL", smtp)
     agent.send_email("Weekly review", "First line\nSecond line\n")
+    assert smtp.call_args.kwargs["context"].verify_mode == ssl.CERT_REQUIRED  # smtplib checks no certificate by default
     connection = smtp.return_value.__enter__.return_value
     connection.login.assert_called_once_with(address, "fake-password")
     connection.send_message.assert_called_once()
