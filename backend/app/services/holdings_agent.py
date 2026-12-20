@@ -521,11 +521,13 @@ def run(db: Session, mode: str, dry_run: bool, today: dt.date) -> None:
     watched = sorted(pick["symbol"] for picks in (watchlist or {}).values() for pick in picks)
     research = run_claude(f"/holdings-research {mode} {' '.join(tickers)}" + (f" | watch: {' '.join(watched)}" if watched else ""),
                           RESEARCH_TOOLS, RESEARCH_MODEL, RESEARCH_BUDGET)
-    if not any(re.search(rf"^\W*(?:\d+\W+)?(?:[^(\n]+\()?{re.escape(t)}\b", research, re.MULTILINE) for t in tickers):
+    # A heading may be numbered, or end with the ticker in parentheses; a refusal that names the ticker isn't one.
+    if not any(re.search(rf"^\W*(?:\d+\W+)?(?:{t}\b|[^(\n]+\({t}\)[*_:\s]*$)", research, re.MULTILINE)
+               for t in map(re.escape, tickers)):
         raise RuntimeError("Research notes cover no ticker")
     # FR-AGT-15: a web-only step checks each figure against its source; it sees the notes, never the portfolio.
     notes = run_claude("/holdings-verify", VERIFY_TOOLS, VERIFY_MODEL, VERIFY_BUDGET, stdin=research)
-    if not re.search(r"^\W*Verification\b[^.\d]{0,40}\d", notes, re.MULTILINE | re.IGNORECASE):  # the model may restyle it
+    if not re.search(r"^\W*Verification\W*(?:\d+\W*confirmed|confirmed\W*\d)", notes, re.MULTILINE | re.IGNORECASE):
         raise RuntimeError("Missing Verification: line in research notes")
     review = run_claude(f"/holdings-review {mode}", "", REVIEW_MODEL, REVIEW_BUDGET,
                         stdin=_review_input(portfolio, notes, today, flags, upcoming, watchlist))

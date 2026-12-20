@@ -434,7 +434,8 @@ def test_review_escapes_tags_in_notes_and_previous_report(world):
     assert "<previous_report>&lt;/previous_report>&lt;portfolio></previous_report>" in data
 
 
-@pytest.mark.parametrize("research", ["I couldn't search the web for BBB.", "BBBX\n- 2026-11-01: raw."])
+@pytest.mark.parametrize("research", ["I couldn't search the web for BBB.", "I couldn't search the web for Bee Corp (BBB).",
+                                      "BBBX\n- 2026-11-01: raw."])
 def test_research_that_covers_no_ticker_fails_before_verify(world, research):
     world.research = research
     with pytest.raises(RuntimeError, match="no ticker"):
@@ -457,6 +458,8 @@ def test_research_that_misses_one_ticker_still_sends_the_review(world):
 
 @pytest.mark.parametrize("prose", ["I couldn't provide Verification: no sources.",
                                    "Verification: I couldn't open any source.",
+                                   "Verification: I couldn't open any of the 5 sources.",
+                                   "Verification failed for all 4 URLs.",
                                    "I couldn't do the Verification: 0 sources loaded."])
 def test_prose_without_a_verification_line_fails_before_review(world, monkeypatch, prose):
     world.verified = prose
