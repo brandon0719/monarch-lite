@@ -115,7 +115,7 @@ export interface ReportCategory {
 }
 export interface ReportMonth {
   month: string; is_current: boolean; income_cents: number; spent_cents: number
-  budget_cents: number | null; rent_cents: number
+  budget_cents: number | null; rent_cents: number; savings_cents: number; k401_cents: number
   categories: ReportCategory[]
   running: { date: string; total_cents: number }[]
 }

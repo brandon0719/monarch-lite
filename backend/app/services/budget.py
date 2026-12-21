@@ -75,6 +75,20 @@ def savings_moved(db: Session, start: dt.date, end: dt.date) -> int:
     return -(categorized + paired)
 
 
+def k401_contributions(db: Session, start: dt.date, end: dt.date) -> int:
+    """Deposits into 401(k) accounts, employer match included. Payroll sends them, so savings_moved never sees them."""
+    # shortcut: 401(k)s are found by account name and Fidelity's "Contribution" label, add an account flag if either changes
+    return db.scalar(
+        select(func.coalesce(func.sum(Transaction.amount_cents), 0))
+        .join(Transaction.account)
+        .where(
+            _in_range(start, end),
+            or_(Account.name.ilike("%401(k)%"), Account.name.ilike("%401k%")),
+            Transaction.merchant == "Contribution",
+        )
+    )
+
+
 def income_total(db: Session, start: dt.date, end: dt.date) -> int:
     return db.scalar(
         select(func.coalesce(func.sum(Transaction.amount_cents), 0))
