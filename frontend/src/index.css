@@ -674,7 +674,10 @@ tbody tr:last-child td { border-bottom: none; }
 
 /* Monthly expense report */
 .rp-pie { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--s5) var(--s7); }
-.rp-pie svg { width: min(100%, 15rem); }
+.rp-pie-plot { position: relative; width: min(100%, 15rem); }
+.rp-pie svg { display: block; width: 100%; }
+.rp-pie svg .dim { opacity: .35; }
+.rp-pie .nwc-tip { width: max-content; max-width: 10rem; white-space: normal; }
 .rp-pie path { stroke: var(--surface); stroke-width: 2; stroke-linejoin: round; }
 .rp-pie text { font: 600 12px var(--sans); fill: var(--ink); stroke: var(--surface); stroke-width: 3px; paint-order: stroke; }
 .rp-legend { flex: 1 1 17rem; max-width: 26rem; margin: 0; padding: 0; list-style: none; }
