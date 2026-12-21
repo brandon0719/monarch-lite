@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api, type ReportCategory, type ReportMonth } from '../api'
 import CategoryPie from '../components/CategoryPie'
 import RunningTotalChart from '../components/RunningTotalChart'
@@ -36,54 +35,6 @@ function Comparison({ months, selected }: { months: ReportMonth[]; selected: str
           </li>
         ))}
       </ul>
-    </section>
-  )
-}
-
-function difference(cents: number | null) {
-  if (cents === null) return '—'
-  if (cents === 0) return 'On budget'
-  return <>{cents > 0 ? 'Over' : 'Under'} by <span>{formatCents(Math.abs(cents))}</span></>
-}
-
-function DifferenceCell({ cents }: { cents: number | null }) {
-  return <td className={`num rp-diff${cents !== null && cents > 0 ? ' error' : ''}`}>{difference(cents)}</td>
-}
-
-function Summary({ report }: { report: ReportMonth }) {
-  const { categories, budget_cents: budget, spent_cents: spent } = report
-  const budgeted = categories.reduce((sum, c) => c.budget_cents === null ? sum : sum + c.spent_cents, 0)
-  return (
-    <section className="card" aria-labelledby="rp-summary">
-      <h2 className="card-title" id="rp-summary">Category summary</h2>
-      {budget === null && <p className="muted">No category budgets this month. <Link to="/spending">Set budgets in Spending</Link></p>}
-      {categories.length === 0 ? <p className="muted">No expenses this month.</p> : (
-        <div className="table-wrap">
-          <table className="inc-table rp-table" aria-labelledby="rp-summary">
-            <thead><tr><th>Category</th><th className="num">Spent</th><th className="num">Budget</th><th className="num">Over/under</th></tr></thead>
-            <tbody>
-              {categories.map((c) => (
-                <tr key={c.category_id ?? c.name}>
-                  <th scope="row">{c.name}</th>
-                  <td className="num">{formatCents(c.spent_cents)}</td>
-                  <td className="num">{budgetLabel(c.budget_cents)}</td>
-                  <DifferenceCell cents={c.over_cents} />
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">With a budget</th>
-                <td className="num">{formatCents(budgeted)}</td>
-                <td className="num">{budgetLabel(budget)}</td>
-                <DifferenceCell cents={budget === null ? null : budgeted - budget} />
-              </tr>
-              <tr><th scope="row">No budget</th><td className="num">{formatCents(spent - budgeted)}</td><td className="num">—</td><td className="num">—</td></tr>
-              <tr><th scope="row">Total spent</th><td className="num">{formatCents(spent)}</td><td colSpan={2} /></tr>
-            </tfoot>
-          </table>
-        </div>
-      )}
     </section>
   )
 }
@@ -154,7 +105,6 @@ export default function Reports() {
               <RunningTotalChart key={report.month} points={report.running} />
             )}
           </section>
-          <Summary report={report} />
           <Expenses categories={charged} />
         </>
       )}
