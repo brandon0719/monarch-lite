@@ -29,8 +29,6 @@ const NAV: [string, string][] = [
   ['/networth', 'Net worth'],
   ['/equity', 'Equity'],
   ['/income', 'Income'],
-  ['/rules', 'Rules'],
-  ['/categories', 'Categories'],
   ['/settings', 'Settings'],
 ]
 
@@ -123,8 +121,11 @@ export default function App() {
             <Route path="/networth" element={<NetWorth />} />
             <Route path="/equity" element={<Equity />} />
             <Route path="/income" element={<Income />} />
-            <Route path="/rules" element={<Rules />} />
-            <Route path="/categories" element={<Categories />} />
+            {/* Rules and Categories open from Settings; keep old links working. */}
+            <Route path="/rules" element={<Navigate to="/settings/rules" replace />} />
+            <Route path="/categories" element={<Navigate to="/settings/categories" replace />} />
+            <Route path="/settings/rules" element={<Rules />} />
+            <Route path="/settings/categories" element={<Categories />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </main>

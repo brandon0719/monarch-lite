@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { BUCKETS, api, type Bucket, type Category, type CategoryInput } from '../api'
 import Menu from '../components/Menu'
 import { categoryColor } from '../colors'
@@ -44,6 +45,7 @@ export default function Categories() {
 
   return (
     <>
+      <Link to="/settings" className="back-link">← Settings</Link>
       <header className="page-head">
         <h1>Categories</h1>
         <div className="actions">

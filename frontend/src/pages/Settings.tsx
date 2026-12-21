@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { api, type AllocationTargets, type BudgetSettings } from '../api'
 import { dollarsToCents, formatCents, formatDateTime } from '../format'
 
@@ -189,7 +190,7 @@ export default function Settings() {
         {runs.error && <p className="error" role="alert">{runs.error.message}</p>}
         {runs.data && runs.data.length === 0 && <p className="muted">No syncs yet.</p>}
         {runs.data && runs.data.length > 0 && (
-          <div className="table-wrap">
+          <div className="table-wrap runs-scroll" tabIndex={0} role="region" aria-label="Recent syncs">
             <table className="runs">
               <thead>
                 <tr><th>Started</th><th>Status</th><th className="num">Accounts</th><th className="num">New</th><th>Error</th></tr>
@@ -224,6 +225,14 @@ export default function Settings() {
         {targets.isLoading && <p className="muted" role="status">Loading…</p>}
         {targets.error && <p className="error" role="alert">{targets.error.message}</p>}
         {targets.data && <TargetsForm saved={targets.data} />}
+      </section>
+
+      <section className="card" aria-labelledby="set-ledger">
+        <h2 className="card-title" id="set-ledger">Categories and rules</h2>
+        <ul className="set-links">
+          <li><Link to="/settings/categories"><span><strong>Categories</strong><span className="tx-sub">Buckets and groups for the 50/30/20 budget</span></span><span aria-hidden="true">›</span></Link></li>
+          <li><Link to="/settings/rules"><span><strong>Rules</strong><span className="tx-sub">Auto-categorize, rename and tag new transactions</span></span><span aria-hidden="true">›</span></Link></li>
+        </ul>
       </section>
 
       <section className="card" aria-labelledby="set-data">
