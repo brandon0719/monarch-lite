@@ -1,3 +1,5 @@
+import pytest
+
 from tests.conftest import category, make_account, make_txn
 
 NEW = {"contains_text": "zzq", "account_id": None, "amount_min_cents": None, "amount_max_cents": None,
@@ -67,3 +69,35 @@ def test_apply_dry_run_then_apply(client, db):
     assert client.post("/api/rules/apply", params={"dry_run": True}).json() == {"changed": 1}
     assert client.post("/api/rules/apply").json() == {"changed": 1}
     assert client.post("/api/rules/apply", params={"dry_run": True}).json() == {"changed": 0}
+
+
+def full_rule(db):
+    return {
+        "contains_text": "ticketmaster", "account_id": make_account(db).id, "amount_min_cents": -9000, "amount_max_cents": -100,
+        "set_category_id": category(db, "Entertainment").id, "set_merchant": "Ticketmaster", "add_tag_name": "fun",
+    }
+
+
+def test_creating_the_same_rule_again_moves_it_to_the_top(client, db):
+    body = full_rule(db)
+    first = client.post("/api/rules", json=body).json()
+    client.post("/api/rules", json={"contains_text": "nike", "add_tag_name": "shoes"})
+    before = client.get("/api/rules").json()
+
+    again = client.post("/api/rules", json=body | {"contains_text": " TicketMaster "})
+    assert again.status_code == 201
+    assert again.json()["id"] == first["id"]
+    after = client.get("/api/rules").json()
+    assert after[0]["id"] == first["id"]
+    assert len(after) == len(before)
+
+
+@pytest.mark.parametrize("change", [
+    {"contains_text": "ticket"}, {"account_id": None}, {"amount_min_cents": None}, {"amount_max_cents": None},
+    {"set_category_id": None}, {"set_merchant": None}, {"add_tag_name": "work"},
+], ids=lambda change: next(iter(change)))
+def test_a_rule_that_differs_in_any_field_is_added(client, db, change):
+    body = full_rule(db)
+    first = client.post("/api/rules", json=body).json()
+    second = client.post("/api/rules", json=body | change).json()
+    assert [r["id"] for r in client.get("/api/rules").json()[:2]] == [second["id"], first["id"]]

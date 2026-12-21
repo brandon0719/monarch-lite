@@ -1,7 +1,6 @@
 """FR-TXN-05 rule management."""
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -90,6 +89,14 @@ def _fill(db: Session, rule: Rule, body: RuleIn) -> None:
     rule.add_tag = get_or_create_tag(db, tag_name) if tag_name else None
 
 
+def _content(rule: Rule) -> tuple:
+    """What a rule matches and does, without its place in the list."""
+    return (
+        rule.contains_text.lower(), rule.account_id, rule.amount_min_cents, rule.amount_max_cents,
+        rule.set_category_id, rule.set_merchant, rule.add_tag,
+    )
+
+
 def _get(db: Session, rule_id: int) -> Rule:
     rule = db.get(Rule, rule_id)
     if rule is None:
@@ -105,9 +112,12 @@ def list_rules(db: Session = Depends(get_db)):
 @router.post("", response_model=RuleOut, status_code=201)
 def create_rule(body: RuleIn, db: Session = Depends(get_db)):
     # New rules go first: a rule you just wrote is usually more specific than the ones already there.
-    first = db.scalar(select(func.min(Rule.priority)))
-    rule = Rule(priority=first - 1 if first is not None else 0)
+    rule = Rule()
     _fill(db, rule, body)
+    rules = load_rules(db)
+    # The transaction drawer offers a rule after every category change, so the same one can be saved again: move it up.
+    rule = next((r for r in rules if _content(r) == _content(rule)), rule)
+    rule.priority = rules[0].priority - 1 if rules else 0
     db.add(rule)
     db.commit()
     return _out(rule)
