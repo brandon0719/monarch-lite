@@ -158,3 +158,32 @@ def test_report_counts_only_the_user_categorized_leg_of_a_linked_transfer(client
     assert [t["id"] for t in report["categories"][0]["charges"]] == [outgoing.id]
     assert report["running"][-1] == {"date": today.isoformat(), "total_cents": 2500}
     assert report["spent_cents"] == 2500 == cashflow["spent_cents"]
+
+
+def test_report_savings_match_the_budget_page_and_exclude_401k(client: TestClient, db: Session) -> None:
+    months = last_months(dt.date.today(), 3)
+    checking = make_account(db)
+    k401 = make_account(db, name="AMAZON 401(K) PLAN (2866)", type="investment")
+    contribution = category(db, "Investment Contribution").id
+    for i, month in enumerate(months):
+        first, _ = month_range(month)
+        make_txn(db, checking, -50000 - i, first, category_id=contribution)
+        make_txn(db, k401, 86000, first, merchant="Contribution", category_id=contribution)
+
+    reports = client.get("/api/report").json()["months"]
+    budget = client.get("/api/budget", params={"months": 3}).json()["months"]
+    assert [r["savings_cents"] for r in reports] == [50000, 50001, 50002] == [b["savings_cents"] for b in budget]
+    assert [r["k401_cents"] for r in reports] == [86000] * 3
+
+
+def test_report_401k_counts_only_contributions_into_visible_401k_accounts(client: TestClient, db: Session) -> None:
+    today = dt.date.today()
+    k401 = make_account(db, name="AMAZON 401(K) PLAN (2866)", type="investment")
+    make_txn(db, k401, 60000, today, merchant="Contribution")
+    make_txn(db, k401, -1000, today, merchant="Contribution")  # a corrected deposit nets out
+    make_txn(db, k401, 21698, today, merchant="Exchangein", category_id=category(db, "Transfer").id)
+    for name, hidden in (("Self-Directed (4019)", False), ("Old 401k", True)):
+        other = make_account(db, name=name, type="investment", is_hidden=hidden)
+        make_txn(db, other, 7000, today, merchant="Contribution")
+
+    assert client.get("/api/report").json()["months"][0]["k401_cents"] == 59000

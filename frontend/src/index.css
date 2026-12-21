@@ -700,6 +700,7 @@ tbody tr:last-child td { border-bottom: none; }
 .rp-months li > div:not(.cf-bars) { display: flex; justify-content: space-between; flex-wrap: wrap; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .rp-tick { background: var(--ink); width: 2px; margin-inline: .25rem .65rem; }
 .rp-table th[scope] { font: inherit; color: var(--ink); letter-spacing: normal; text-transform: none; }
+.rp-table tbody tr:last-child th { border-bottom: none; }
 .rp-group { border-top: 1px solid var(--line); font-weight: 600; }
 @media (min-width: 761px) and (max-width: 1000px), (max-width: 660px) {
   .rp-months { grid-template-columns: 1fr; }

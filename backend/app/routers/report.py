@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Category
-from ..services.budget import income_total, last_months
+from ..services.budget import income_total, k401_contributions, last_months, savings_moved
 from ..services.category_budgets import in_effect
 from ..services.overview import SPENDING_BUCKETS, SpendingTxn, month_range, spending_rows
 
@@ -47,6 +47,8 @@ class ReportMonth(BaseModel):
     spent_cents: int
     budget_cents: int | None
     rent_cents: int
+    savings_cents: int
+    k401_cents: int
     categories: list[ReportCategory]
     running: list[RunningPoint]
 
@@ -97,6 +99,7 @@ def _month(
     return ReportMonth(
         month=month, is_current=current, income_cents=income_total(db, start, end),
         spent_cents=total + rent, rent_cents=rent, budget_cents=sum(budgets.values()) if budgets else None,
+        savings_cents=savings_moved(db, start, end), k401_cents=k401_contributions(db, start, end),
         categories=sorted(categories.values(), key=lambda c: (-c.spent_cents, c.name)), running=running,
     )
 

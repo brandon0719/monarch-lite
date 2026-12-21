@@ -39,6 +39,24 @@ function Comparison({ months, selected }: { months: ReportMonth[]; selected: str
   )
 }
 
+function Savings({ report }: { report: ReportMonth }) {
+  return (
+    <section className="card" aria-labelledby="rp-savings">
+      <h2 className="card-title" id="rp-savings">Savings</h2>
+      <table className="inc-table rp-table" aria-labelledby="rp-savings">
+        <tbody>
+          <tr><th scope="row">Moved to savings and investments</th><td className="num">{formatCents(report.savings_cents)}</td></tr>
+          <tr>
+            <th scope="row">401(k) contributions <span className="muted">· includes employer match</span></th>
+            <td className="num">{formatCents(report.k401_cents)}</td>
+          </tr>
+          <tr className="rp-group"><th scope="row">Total saved</th><td className="num">{formatCents(report.savings_cents + report.k401_cents)}</td></tr>
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
 function Expenses({ categories }: { categories: ReportCategory[] }) {
   return (
     <section className="card" aria-labelledby="rp-expenses">
@@ -96,6 +114,7 @@ export default function Reports() {
             <CategoryPie key={report.month} categories={report.categories} />
           </section>
           <Comparison months={months} selected={report.month} />
+          <Savings report={report} />
           <section className="card" aria-labelledby="rp-running">
             <div className="card-head">
               <h2 className="card-title" id="rp-running">Expenses over time</h2>
