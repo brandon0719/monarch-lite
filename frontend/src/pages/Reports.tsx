@@ -142,7 +142,7 @@ export default function Reports() {
           </div>
           <section className="card" aria-labelledby="rp-pie">
             <h2 className="card-title" id="rp-pie">Spending by category</h2>
-            <CategoryPie categories={report.categories} />
+            <CategoryPie key={report.month} categories={report.categories} />
           </section>
           <Comparison months={months} selected={report.month} />
           <section className="card" aria-labelledby="rp-running">
